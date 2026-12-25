@@ -7,6 +7,10 @@ import { Forger } from "../src/Forger.sol";
 import { ForgerFactory } from "../src/ForgerFactory.sol";
 import { SignatureMalleability } from "../exploit/SignatureMalleability.sol";
 
+/// @notice Local proof of the Forger solve. The level marks a signature "used" by
+/// `signatureUsed[keccak256(signature)]`, but one owner signature has two encodings
+/// `ECDSA.recover` accepts — 65-byte `r‖s‖v` and 64-byte EIP-2098 `r‖vs` — which hash
+/// differently. Redeeming both mints 100 + 100 tokens, so `totalSupply() > 100 ether`.
 contract ForgerSolverTest is Test {
     using SignatureMalleability for bytes;
 
