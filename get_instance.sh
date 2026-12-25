@@ -7,7 +7,8 @@
 # charges. Setting a generous explicit limit sidesteps the guesswork entirely
 # (unused gas is refunded). See README.md "Gas gotcha".
 #
-# Requires in .env: RPC_URL, PRIVATE_KEY
+# Requires in .env: RPC_URL. Signs with the Foundry keystore account "TestAccount"
+# (prompts for its password), so no private key is needed in .env.
 # Usage: ./get_instance.sh
 set -euo pipefail
 
@@ -19,14 +20,13 @@ GAS_LIMIT="${GAS_LIMIT:-12000000}"  # generous headroom; Forger createInstance j
 # --- load secrets ---
 if [ -f .env ]; then set -a; source .env; set +a; fi
 : "${RPC_URL:?set RPC_URL in .env}"
-: "${PRIVATE_KEY:?set PRIVATE_KEY in .env}"
 
 # topic0 of LevelInstanceCreatedLog(address,address,address)
 TOPIC0=$(cast keccak "LevelInstanceCreatedLog(address,address,address)")
 
 echo "Creating instance for level $LEVEL via Ethernaut $ETHERNAUT ..."
 receipt=$(cast send "$ETHERNAUT" "createLevelInstance(address)" "$LEVEL" \
-  --rpc-url "$RPC_URL" --private-key "$PRIVATE_KEY" --gas-limit "$GAS_LIMIT" --json)
+  --rpc-url "$RPC_URL" --account TestAccount --gas-limit "$GAS_LIMIT" --json)
 
 # instance address = topics[2] of the core's LevelInstanceCreatedLog event
 core_lc=$(echo "$ETHERNAUT" | tr '[:upper:]' '[:lower:]')
