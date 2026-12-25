@@ -23,16 +23,48 @@ contract ForgerSolverTest is Test {
 
         factory = new ForgerFactory();
         forger = Forger(factory.createInstance(player));
+
     }
 
     /// Test Plan:
     /// 1. Get the 64 bytes signature from the 65 bytes one
     /// 2. Call createNewTokensFromOwnerSignature with 
-    ///     64 bytes signature (assuming 65 bytes one is 
-    ///     already used) from Forger
+    ///     65 bytes signature and then with the 64 bytes one from Forger
     /// 3. Assert
 
-    function testForgerSolver() public {
+    function _getCompactSignature() internal view returns (bytes memory compactSig) {
 
+        bytes32 r;
+        bytes32 s;
+        uint8   v;
+        bytes memory sig = signature;           // local memory copy to point assembly at
+        assembly {
+            r := mload(add(sig, 0x20))          // first 32 bytes
+            s := mload(add(sig, 0x40))          // next 32 bytes
+            v := byte(0, mload(add(sig, 0x60))) // top byte of the 65th-byte word
+        }
+        bytes32 vs = bytes32(uint256(s) | (uint256(v - 27) << 255));
+        compactSig = abi.encodePacked(r, vs);   // 32 + 32 = 64 bytes
+    }
+
+    function testForgerSolver() public {
+        
+        forger.createNewTokensFromOwnerSignature(
+            signature,
+            receiver,
+            amount,
+            salt,
+            deadline
+        );
+
+        forger.createNewTokensFromOwnerSignature(
+            _getCompactSignature(),
+            receiver,
+            amount,
+            salt,
+            deadline
+        );
+
+        assertGt(forger.totalSupply(), amount);
     }
 }
